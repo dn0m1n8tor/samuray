@@ -1,0 +1,37 @@
+{
+  "target": "shop.google.com",
+  "generatedAt": "2026-10-08T06:01:10.562Z",
+  "complete": true,
+  "specialists": [
+    {
+      "specialist": "hunt-access-control",
+      "total": 1,
+      "done": 1,
+      "blocked": 0,
+      "open": 0,
+      "complete": true,
+      "openLines": [],
+      "tickedWeakLines": []
+    },
+    {
+      "specialist": "hunt-idor",
+      "total": 1,
+      "done": 1,
+      "blocked": 0,
+      "open": 0,
+      "complete": true,
+      "openLines": [],
+      "tickedWeakLines": []
+    },
+    {
+      "specialist": "hunt-xss",
+      "total": 1,
+      "done": 1,
+      "blocked": 0,
+      "open": 0,
+      "complete": true,
+      "openLines": [],
+      "tickedWeakLines": []
+    }
+  ]
+}

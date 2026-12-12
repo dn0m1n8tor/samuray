@@ -1,0 +1,23 @@
+{
+  "_doc": "Login flow config — copy to out/_creds/login-flow.json and customize per engagement.",
+  "_actions": "navigate, fill, click, wait, wait-for, wait-navigation, otp, select, press, assert-logged-in, assert-url",
+  "_credentials": "fill steps use 'credential' to inject: email, password, otp. Or use 'value' with {{email}}/{{password}} templates.",
+  "_otp": "Configure OTP in creds.env: OTP_SECRET (TOTP base32), OTP_CMD (shell command), or OTP_FILE (poll a file).",
+
+  "steps": [
+    { "action": "navigate", "url": "{{loginUrl}}" },
+    { "action": "fill", "selector": "input[name='email']", "credential": "email" },
+    { "action": "click", "selector": "button:has-text('Next'), button[type='submit']" },
+    { "action": "wait", "ms": 2000 },
+    { "action": "fill", "selector": "input[type='password']", "credential": "password" },
+    { "action": "click", "selector": "button:has-text('Sign in'), button[type='submit']" },
+    { "action": "wait-navigation", "timeout": 10000 },
+
+    { "_comment": "--- OTP step (remove if login has no 2FA) ---" },
+    { "action": "otp", "fillSelector": "input[name='otp']" },
+    { "action": "click", "selector": "button[type='submit']" },
+    { "action": "wait-navigation", "timeout": 10000 },
+
+    { "action": "assert-logged-in" }
+  ]
+}

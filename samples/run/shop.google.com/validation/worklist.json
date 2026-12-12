@@ -1,0 +1,37 @@
+{
+  "target": "shop.google.com",
+  "generatedAt": "2026-10-08T04:54:25.893Z",
+  "count": 2,
+  "findings": [
+    {
+      "fid": "b563a8d12c",
+      "specialist": "hunt-idor",
+      "class": "idor",
+      "severity": "high",
+      "claimedConfidence": "probable",
+      "method": "GET",
+      "path": "/api/orders",
+      "param": "id",
+      "title": "IDOR: any shopper can read any order",
+      "oracle": "changing id to a neighbour returns another user's order (200 + different name/address)",
+      "reproduction": "Login as shopper01 (own order id 10024). GET /api/orders?id=10023 -> 200 with another customer's order, shipping address and email.",
+      "impact": "Full horizontal access to every customer's orders and PII.",
+      "jobRef": "idor-01"
+    },
+    {
+      "fid": "888ff70a6c",
+      "specialist": "hunt-xss",
+      "class": "xss",
+      "severity": "medium",
+      "claimedConfidence": "probable",
+      "method": "GET",
+      "path": "/search",
+      "param": "q",
+      "title": "Reflected XSS in product search",
+      "oracle": "payload reflected unescaped in the HTML response body",
+      "reproduction": "GET /search?q=<svg/onload=alert(1)> -> payload reflected without encoding in the results heading.",
+      "impact": "Reflected XSS, session-dependent.",
+      "jobRef": "xss-01"
+    }
+  ]
+}

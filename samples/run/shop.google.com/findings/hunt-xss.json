@@ -1,0 +1,9 @@
+{ "specialist":"hunt-xss", "findings":[
+  { "class":"xss", "method":"GET", "path":"/search", "param":"q",
+    "title":"Reflected XSS in product search",
+    "severity":"medium", "confidence":"probable",
+    "oracle":"payload reflected unescaped in the HTML response body",
+    "reproduction":"GET /search?q=<svg/onload=alert(1)> -> payload reflected without encoding in the results heading.",
+    "impact":"Reflected XSS, session-dependent.",
+    "jobRef":"xss-01" }
+]}

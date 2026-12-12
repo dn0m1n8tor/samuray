@@ -1,0 +1,64 @@
+# Engagement scope
+
+> Paste the program's scope here and sort it into the sections below.
+> The pipeline reads ONLY the two fenced code blocks (`scope` and `hosts`).
+> Everything else is for you — rules, excluded bugs, notes.
+> Only test what you are authorized to test.
+
+**Program:**  <name>
+**Platform:**  <HackerOne / Bugcrowd / Intigriti / private>
+**Program URL / policy:**  <link>
+**Date started:**  <YYYY-MM-DD>
+
+---
+
+## Domains — in & out of scope  *(the pipeline reads this block)*
+
+In-scope patterns, one per line. `*.x.com` = x.com + all subdomains · `app.x.com` = that host ·
+`!pattern` = OUT of scope (always wins). No in-scope lines = everything allowed except the `!` lines.
+
+```scope
+# *.example.com
+# api.example.com
+# !accounts.example.com
+# !*.internal.example.com
+```
+
+## Fixed host list — only if the program GAVE you exact hosts (no recon)  *(the pipeline reads this block)*
+
+Bare host or full URL, one per line. Ports are honoured (`host:8443` → its own target).
+Leave empty if you're doing recon/enumeration instead.
+
+```hosts
+# https://app.example.com/
+# api.example.com
+# https://portal.example.com:8443/
+```
+
+---
+
+## Rules of engagement
+- Allowed testing window / rate limits:
+- Required headers / identifier (e.g. `X-Bug-Bounty: <handle>`):
+- Account creation allowed?  Test accounts provided?
+- PII / data handling:  do not exfiltrate real user data; use your own accounts.
+- Anything explicitly forbidden (automated scanning, social engineering, DoS, physical):
+
+## Out-of-scope vulnerabilities  (do NOT report / do NOT chase)
+Paste the program's "not eligible" list here for reference, AND list the vuln classes to auto-skip in
+the fenced block below — the pipeline reads it and will neither test nor report them. Use the
+specialist/class names. Leave empty to test everything.
+
+```exclude
+# clickjacking
+# csrf
+# open-redirect
+```
+
+## Rewards / severity notes
+- Severity scheme (CVSS? program table?):
+- Known no-pay areas:
+
+## Notes / credentials pointer
+- Auth: fill `creds.env` (see `creds.env.example`) for per-role login.
+- Misc program notes:

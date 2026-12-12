@@ -1,0 +1,13 @@
+{
+  "name": "samuray",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "acorn": "^8.19.0",
+    "acorn-walk": "^8.3.5",
+    "playwright": "^1.64.1"
+  },
+  "scripts": {
+    "test": "node lib/test.mjs"
+  }
+}

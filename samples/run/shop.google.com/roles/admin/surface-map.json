@@ -1,0 +1,8 @@
+{ "_sample":true, "role":"admin", "seed":"https://shop.google.com/",
+  "stats":{"pagesCrawled":41,"pagesFailed":0,"surfaces":7},
+  "surfaces":[
+    {"method":"GET","path":"/api/orders","param":"id"},
+    {"method":"GET","path":"/admin/users","param":null},
+    {"method":"POST","path":"/admin/users","param":null},
+    {"method":"GET","path":"/admin/settings","param":null}
+  ]}

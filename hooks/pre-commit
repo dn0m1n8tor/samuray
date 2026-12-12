@@ -1,0 +1,57 @@
+#!/bin/sh
+# pre-commit — run the regression suite before any framework code lands.
+#
+# Why this exists: lib/test.mjs was silently broken from the subfolder reorg until
+# 2026-11-25. Every integration test was a no-op while a few unit ticks still printed
+# green, so regressions piled up unnoticed — including a pipeline that reported
+# "COMPLETE, 0 findings" for hosts it had never tested. Nothing forced the suite to run.
+#
+# Enable (once per clone):   git config core.hooksPath hooks
+# Bypass (deliberately):     git commit --no-verify
+#
+# Takes ~22s. No network, no target, no model tokens.
+
+set -e
+
+# Only gate commits that actually touch framework code. Docs, images and scope files
+# should not pay 22s.
+CODE_CHANGED=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.mjs$|^package\.json$' || true)
+if [ -z "$CODE_CHANGED" ]; then
+  exit 0
+fi
+
+echo "[pre-commit] framework code staged — running the regression suite (~22s)…"
+
+# Run against the WORKTREE (what you are about to commit), from the repo root.
+ROOT=$(git rev-parse --show-toplevel)
+cd "$ROOT"
+
+if ! node lib/test.mjs; then
+  echo ""
+  echo "[pre-commit] ✗ REGRESSION SUITE FAILED — commit aborted."
+  echo "            Fix the failing assertion, or add/adjust the test if the behaviour"
+  echo "            change is intentional. Do not bypass a red suite to 'fix it later':"
+  echo "            a silently dead suite is how the false-negative bugs accumulated."
+  echo ""
+  echo "            Deliberate bypass: git commit --no-verify"
+  exit 1
+fi
+
+# A syntax error in a script the suite never exercises still breaks a live run, and the
+# framework has 107 scripts. Parse every staged .mjs so MODULE/parse errors cannot land.
+for f in $CODE_CHANGED; do
+  case "$f" in
+    *.mjs)
+      [ -f "$f" ] || continue
+      if ! node --check "$f" >/dev/null 2>&1; then
+        echo "[pre-commit] ✗ syntax error in $f — commit aborted."
+        node --check "$f" || true
+        exit 1
+      fi
+      ;;
+  esac
+done
+
+echo "[pre-commit] ✓ suite green and every staged script parses."
+exit 0
+

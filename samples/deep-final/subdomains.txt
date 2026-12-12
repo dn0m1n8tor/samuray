@@ -1,0 +1,13 @@
+www.google.com
+shop.google.com
+admin.google.com
+console.google.com
+api.google.com
+graphql.google.com
+dev-staging.google.com
+vpn.google.com
+old.google.com
+parked.google.com
+ns1.google.com
+accounts.google.com
+pay.google.com

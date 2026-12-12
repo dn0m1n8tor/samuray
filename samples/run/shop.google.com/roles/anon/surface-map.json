@@ -1,0 +1,7 @@
+{ "_sample":true, "role":"anon", "seed":"https://shop.google.com/",
+  "stats":{"pagesCrawled":14,"pagesFailed":0,"surfaces":3},
+  "surfaces":[
+    {"method":"GET","path":"/search","param":"q"},
+    {"method":"GET","path":"/products","param":"category"},
+    {"method":"GET","path":"/login","param":null}
+  ]}

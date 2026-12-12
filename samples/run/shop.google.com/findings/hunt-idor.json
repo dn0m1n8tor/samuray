@@ -1,0 +1,9 @@
+{ "specialist":"hunt-idor", "findings":[
+  { "class":"idor", "method":"GET", "path":"/api/orders", "param":"id",
+    "title":"IDOR: any shopper can read any order",
+    "severity":"high", "confidence":"probable",
+    "oracle":"changing id to a neighbour returns another user's order (200 + different name/address)",
+    "reproduction":"Login as shopper01 (own order id 10024). GET /api/orders?id=10023 -> 200 with another customer's order, shipping address and email.",
+    "impact":"Full horizontal access to every customer's orders and PII.",
+    "jobRef":"idor-01" }
+]}

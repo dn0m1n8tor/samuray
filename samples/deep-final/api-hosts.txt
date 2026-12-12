@@ -1,0 +1,2 @@
+https://api.google.com/
+https://graphql.google.com/

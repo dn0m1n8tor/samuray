@@ -1,0 +1,364 @@
+<title>Hunt Pipeline</title>
+<style>
+/* Layout: phased top-to-bottom flow map; each stage is a clickable chip that opens a detail drawer.
+   Two cost tracks encoded by hue — teal = scripts (≈0 model tokens), rust = agents (spend tokens). */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --surface-2:#e7ecf3; --raise:#f7f9fc;
+  --ink:#19212e; --ink-soft:#56657e; --ink-faint:#8795ab; --line:#d4dbe6; --line-soft:#e3e8f0;
+  --script:#0d7a84; --script-bg:#dff1f2; --script-line:#9fd2d6;
+  --agent:#b4540d; --agent-bg:#fbe8da; --agent-line:#e7b58f;
+  --good:#1f8a4c; --warn:#a9791a; --crit:#c0392b; --active:#2459d6;
+  --shadow:0 1px 2px rgba(20,30,50,.06),0 6px 18px rgba(20,30,50,.07);
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1420; --surface:#161e2c; --surface-2:#1d2838; --raise:#1a2333;
+  --ink:#e7edf6; --ink-soft:#9fadc4; --ink-faint:#6b7a93; --line:#2a3447; --line-soft:#232d3f;
+  --script:#45cfc7; --script-bg:#10312f; --script-line:#1d5a56;
+  --agent:#f0a24e; --agent-bg:#38220f; --agent-line:#6e4620;
+  --good:#46c47d; --warn:#d9b24c; --crit:#e3786a; --active:#5b8cff;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.33);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0e1420; --surface:#161e2c; --surface-2:#1d2838; --raise:#1a2333;
+  --ink:#e7edf6; --ink-soft:#9fadc4; --ink-faint:#6b7a93; --line:#2a3447; --line-soft:#232d3f;
+  --script:#45cfc7; --script-bg:#10312f; --script-line:#1d5a56;
+  --agent:#f0a24e; --agent-bg:#38220f; --agent-line:#6e4620;
+  --good:#46c47d; --warn:#d9b24c; --crit:#e3786a; --active:#5b8cff;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.33);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.5;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding-block:28px 72px;padding-inline:16px}
+h1,h2,h3{text-wrap:balance;margin:0}
+.mono{font-family:var(--font-mono)}
+a{color:var(--script)}
+
+/* header */
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 20px;justify-content:space-between;margin-bottom:22px}
+.eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
+h1{font-size:clamp(26px,5vw,38px);font-weight:600;letter-spacing:-.02em;line-height:1.05}
+.sub{color:var(--ink-soft);font-size:14.5px;max-width:60ch;margin-top:8px}
+.themetog{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer}
+.themetog:hover{border-color:var(--ink-faint)}
+
+/* legend + guarantees */
+.rail{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:26px}
+.key{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-soft);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.dot{width:11px;height:11px;border-radius:3px;flex:none}
+.dot.s{background:var(--script);border:1px solid var(--script-line)}
+.dot.a{background:var(--agent);border:1px solid var(--agent-line)}
+.guar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:30px}
+.gcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+.gcard .gh{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--script);margin-bottom:4px}
+.gcard p{margin:0;font-size:12.5px;color:var(--ink-soft)}
+
+/* phase bands */
+.band{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 16px 18px;box-shadow:var(--shadow);position:relative}
+.bandhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:14px}
+.bandhead .no{font-family:var(--font-mono);font-size:12px;color:var(--ink-faint);font-weight:600}
+.bandhead h2{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.bandhead .where{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);background:var(--surface-2);border:1px solid var(--line-soft);border-radius:6px;padding:2px 8px;margin-left:auto}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.arrow{align-self:center;color:var(--ink-faint);font-size:15px;line-height:1;padding:0 1px}
+
+/* stage chip */
+.chip{display:flex;flex-direction:column;gap:3px;min-width:132px;flex:1 1 132px;max-width:210px;text-align:left;
+  background:var(--script-bg);border:1px solid var(--script-line);border-radius:11px;padding:10px 11px;cursor:pointer;
+  font:inherit;color:inherit;transition:transform .09s ease,box-shadow .12s ease}
+.chip:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.chip:focus-visible{outline:2px solid var(--active);outline-offset:2px}
+.chip .cn{font-weight:600;font-size:13.5px;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+.chip .cs{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-soft);word-break:break-word}
+.chip.agent{background:var(--agent-bg);border-color:var(--agent-line)}
+.chip .tag{font-family:var(--font-mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border-radius:5px;align-self:flex-start;margin-top:1px}
+.chip .tag.s{background:var(--script);color:#fff}
+.chip .tag.a{background:var(--agent);color:#fff}
+.chip.terminal{background:transparent;border-style:dashed;border-color:var(--good)}
+.chip.terminal .cn{color:var(--good)}
+.bolt{font-size:11px}
+
+/* between-band connector */
+.conn{display:flex;justify-content:center;color:var(--ink-faint);font-size:20px;line-height:1;margin:2px 0}
+.bands{display:flex;flex-direction:column;gap:0}
+
+/* overlap callout */
+.overlap{margin-top:10px;border:1px dashed var(--agent-line);background:var(--agent-bg);border-radius:12px;padding:11px 13px;font-size:12.5px;color:var(--ink-soft)}
+.overlap b{color:var(--agent);font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+/* routing fork callout */
+.route{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:560px){.route{grid-template-columns:1fr}}
+.routecard{border:1px solid var(--line);background:var(--raise);border-radius:11px;padding:10px 12px;font-size:12.5px;color:var(--ink-soft)}
+.routecard b{display:block;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.routecard.go b{color:var(--script)} .routecard.rc b{color:var(--agent)}
+.routecard code{font-family:var(--font-mono);font-size:11.5px;color:var(--ink)}
+
+/* token bar */
+.spend{margin-top:30px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.spend h3{font-size:14px;font-weight:600;margin-bottom:3px}
+.spend .cap{font-size:12px;color:var(--ink-soft);margin-bottom:14px}
+.bar{display:flex;height:34px;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
+.seg{display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:11px;color:#fff;min-width:0;white-space:nowrap}
+.seg span{padding:0 6px;overflow:hidden;text-overflow:ellipsis}
+.spendleg{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:12px;color:var(--ink-soft)}
+.spendleg .d{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-1px}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,15,24,.42);opacity:0;pointer-events:none;transition:opacity .18s ease;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(420px,92vw);background:var(--surface);border-left:1px solid var(--line);
+  box-shadow:-12px 0 40px rgba(10,15,24,.2);transform:translateX(102%);transition:transform .22s cubic-bezier(.4,0,.2,1);z-index:50;
+  display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.drawer.on{transform:none}
+.dhead{padding:18px 20px 12px;border-bottom:1px solid var(--line-soft)}
+.dkind{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;display:inline-block;padding:3px 9px;border-radius:6px}
+.dkind.s{background:var(--script-bg);color:var(--script);border:1px solid var(--script-line)}
+.dkind.a{background:var(--agent-bg);color:var(--agent);border:1px solid var(--agent-line)}
+.drawer h3{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:10px 0 2px}
+.dscript{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-soft)}
+.dbody{padding:16px 20px;overflow-y:auto}
+.dbody p{margin:0 0 14px;font-size:14px;color:var(--ink)}
+.io{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12.5px;margin-bottom:14px}
+.io .lbl{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);padding-top:2px}
+.io .val{font-family:var(--font-mono);color:var(--ink);word-break:break-word}
+.notes{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px}
+.notes li{font-size:13px;color:var(--ink-soft);padding-left:16px;position:relative}
+.notes li::before{content:"›";position:absolute;left:0;color:var(--script);font-family:var(--font-mono)}
+.dclose{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft);
+  border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:16px;line-height:1}
+.dclose:hover{color:var(--ink)}
+.hint{font-size:12px;color:var(--ink-faint);margin-top:18px;text-align:center}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Bug-bounty automation · end to end</div>
+      <h1>Hunt Pipeline</h1>
+      <div class="sub">One <code>scope.md</code> in, submittable reports out. The pipeline auto-routes: a wildcard in scope runs deep recon, otherwise it tests the listed domains directly. Tap any stage for detail and token cost.</div>
+    </div>
+    <button class="themetog" id="themebtn" aria-label="Toggle theme">◐ theme</button>
+  </header>
+
+  <div class="rail">
+    <span class="key"><span class="dot s"></span>Script · ≈0 model tokens</span>
+    <span class="key"><span class="dot a"></span>Agent boundary · spends tokens</span>
+    <span class="key">⚡ one at a time · resumable</span>
+  </div>
+
+  <div class="guar">
+    <div class="gcard"><div class="gh">Auto-routed</div><p>One <code>scope.md</code> decides it all: a wildcard runs recon, exact domains are tested directly — no flags to remember.</p></div>
+    <div class="gcard"><div class="gh">Liveness-gated</div><p>Only hosts that answer HTTP(S) ever enter the queue. Dead/parked subdomains are dropped at the door.</p></div>
+    <div class="gcard"><div class="gh">Port-aware</div><p>A service on 8443 is hunted on 8443 — <span class="mono">host:443</span> and <span class="mono">host:8443</span> are separate targets.</p></div>
+    <div class="gcard"><div class="gh">Overlapped</div><p>Testing starts on early hosts while recon keeps running; the full set merges in when recon finishes.</p></div>
+    <div class="gcard"><div class="gh">Accountable</div><p>Each specialist works a script-generated checklist; a gate blocks the hunt until every endpoint is ticked with evidence or marked blocked.</p></div>
+    <div class="gcard"><div class="gh">Verdict-gated</div><p>A separate agent re-tests every finding; only <span class="mono">confirmed</span> ones reach the report.</p></div>
+  </div>
+
+  <div class="bands" id="bands"></div>
+
+  <div class="spend">
+    <h3>Where the tokens go</h3>
+    <div class="cap">Typical single-host run (measured on a live end-to-end test). Scripts are free; the three agent boundaries are the entire spend.</div>
+    <div class="bar" id="spendbar"></div>
+    <div class="spendleg" id="spendleg"></div>
+  </div>
+
+  <div class="hint">Scripts run unattended. At each ⚡ boundary the driver stops and prints exactly which agents to spawn, then resumes.</div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-label="Stage detail">
+  <button class="dclose" id="dclose" aria-label="Close">✕</button>
+  <div class="dhead">
+    <span class="dkind" id="dkind"></span>
+    <h3 id="dtitle"></h3>
+    <div class="dscript mono" id="dscript"></div>
+  </div>
+  <div class="dbody">
+    <p id="ddesc"></p>
+    <div class="io" id="dio"></div>
+    <ul class="notes" id="dnotes"></ul>
+  </div>
+</aside>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script>
+const PHASES = [
+  { no:"00", title:"Scope & auto-route", where:"scope.md", stages:[
+    { id:"scope", name:"scope.md", kind:"s", script:"one engagement file",
+      desc:"The single file you fill per program. Paste the program's scope and sort it into sections. The pipeline reads two fenced blocks — ```scope (in/out-of-scope domain patterns) and ```hosts (a fixed host list) — the rest (rules of engagement, out-of-scope vulns, notes) is for you.",
+      io:{In:"the program's scope page", Out:"```scope + ```hosts blocks"},
+      notes:["*.target.com = domain + all subdomains","!pattern = out of scope (always wins)","ports in ```hosts are honoured (host:8443)","rules / excluded bugs live here too, for reference"] },
+    { id:"route", name:"auto-route", kind:"s", script:"node pipeline.mjs --scope scope.md",
+      desc:"The pipeline decides the mode from the ```scope block. Any wildcard means a wide attack surface → enumerate it. No wildcard means the program handed you exact hosts → skip recon and test them directly.",
+      io:{In:"```scope patterns", Out:"→ Phase 01 (recon) OR → Phase 03 (queue)"},
+      notes:["wildcard present → deep recon (needs engagement + run)","no wildcard → test listed domains directly, one by one","explicit --hosts always forces direct mode"] },
+  ]},
+  { no:"01", title:"Recon", where:"EC2 · only if wildcard", stages:[
+    { id:"dd", name:"deep-discovery", kind:"s", script:"deep-discovery.sh (on EC2)",
+      desc:"The enumeration powerhouse. Pulls subdomains from ~11 OSINT sources + certs + wordlists, resolves them, then port-scans every host across a ~100-entry web-port list with naabu and probes each open port with httpx.",
+      io:{In:"scope roots", Out:"buckets: admin / api / dev / live-real / subdomains (URLs with ports)"},
+      notes:["naabu scans 8080, 8443, 8000, 8888, 9000, 9200, 9443… not just 80/443","httpx writes full URLs incl. non-standard ports","Runs on the EC2 box; the laptop spends no tokens","Web-focused: no SSH/DB/RDP; CDN hosts treated as 80/443"] },
+    { id:"feed", name:"recon-feed", kind:"s", script:"recon-feed.mjs",
+      desc:"Orchestrates the overlap. Starts the box, launches recon detached, then every N minutes pulls whatever hosts exist so far and merges them into the queue — so hunting begins on early hosts. On completion it does a final merge and stops the box.",
+      io:{In:"engagement dir, run name", Out:"continuously-growing queue"},
+      notes:["Launches deep-discovery with nohup (non-blocking)","Pulls partial results on an interval","Stops the box when done to save cost"] },
+  ]},
+  { no:"02", title:"Liveness gate", where:"local", stages:[
+    { id:"probe", name:"probe-live", kind:"s", script:"probe-live.mjs",
+      desc:"The cheap filter in front of the queue. One request per host (HEAD→GET, https then http, cert-tolerant). A host is live if it returns ANY HTTP status; dead on DNS failure, refused, or timeout.",
+      io:{In:"buckets / host list", Out:"live-verified.txt + .json (live URLs, working scheme+port)"},
+      notes:["401/403/500 count as live — gated apps are kept","Broken/expired certs are not mistaken for dead","Incremental: only probes newly-discovered hosts","24-way concurrent, 8s timeout"] },
+  ]},
+  { no:"03", title:"Queue", where:"local · ≈0 tokens", stages:[
+    { id:"build", name:"hunt-queue build", kind:"s", script:"hunt-queue.mjs build",
+      desc:"Builds the durable queue: scope filter + liveness gate. One entry per live URL — a non-standard port gets its own target and output dir. Targets stay in discovery order — no ranking. Non-destructive: merges new hosts, keeps progress on tested ones.",
+      io:{In:"live-verified, scope", Out:"out/_queue/queue.json"},
+      notes:["Enqueues EVERY in-scope live host — nothing dropped, nothing prioritized","Discovery order (the order hosts were found)","Re-run after recon finishes: tested hosts stay done","Resumable across any number of sessions"] },
+    { id:"next", name:"hunt-queue next", kind:"s", script:"hunt-queue.mjs next",
+      desc:"The one-at-a-time driver. Takes the next not-done target in order, hands it to hunt.mjs for one segment, and rolls to the next target when a host completes. Never runs two full hunts in parallel.",
+      io:{In:"queue", Out:"advances one target by one step"},
+      notes:["Finishes a target before starting another","Auto-skips hosts with no surface","Optional --max-hosts caps new starts per session"] },
+  ]},
+  { no:"04", title:"Hunt — per target", where:"hunt.mjs state machine", stages:[
+    { id:"collect", name:"collect", kind:"s", script:"recon-roles.mjs",
+      desc:"Maps the target from every angle: an anonymous pass plus one pass per role in creds.env (auto-login). Browser collector with an http-crawl fallback for cert-blocked or legacy sites.",
+      io:{In:"target URL (with port)", Out:"roles/<role>/surface-map"},
+      notes:["anon + user + admin + any roles you define","Auto-login per role from creds.env","Falls back to raw HTTP when the browser is blocked"] },
+    { id:"diff", name:"diff", kind:"s", script:"surface-diff.mjs",
+      desc:"Compares what each role could reach. Labels the authentication boundary and emits cross-role access-control candidates. A role 'saw' an endpoint only on a 2xx — denials don't count.",
+      io:{In:"role surfaces", Out:"surface-diff + access-control candidates"} ,
+      notes:["2xx = accessed (302/403 never counts as reach)"] },
+    { id:"matrix", name:"access-matrix", kind:"s", script:"build-access-matrix.mjs",
+      desc:"Builds the access-control test plan: vertical / forced-browse across roles, plus same-role IDOR by enumerating neighbor and harvested IDs.",
+      io:{In:"diff + surfaces", Out:"access-matrix.json (jobs)"},
+      notes:["Vertical: low role hitting high-role endpoints","Horizontal: ID enumeration (±1, ±2, harvested)"] },
+    { id:"dispatch", name:"analyze + dispatch", kind:"s", script:"analyze.mjs · dispatch.mjs",
+      desc:"Parses the surface into per-vulnerability jobs — which parameters and endpoints each specialist tests. Every input is decomposed individually: query params, JSON/form request-body fields, and id-like path segments.",
+      io:{In:"surface-map + traffic + specs", Out:"jobs/<vuln>.json (each tagged loc: query / body / path)"},
+      notes:["Each query param = its own job","JSON/form body decomposed to per-field jobs","Path params (/orders/{id}) tested as IDOR/injection","Every param is a candidate for all injection classes"] },
+    { id:"brief", name:"briefings", kind:"s", script:"run-specialists.mjs",
+      desc:"Writes a focused briefing per vulnerability class and plans the spawn waves (highest-value classes first). Resume-aware — skips classes already with findings.",
+      io:{In:"jobs", Out:"briefings/<vuln>.md + wave plan"} , notes:["Groups the work into budgeted waves"] },
+    { id:"specialists", name:"specialists", kind:"a", script:"agents · hunt-<vuln> skills",
+      desc:"One agent per vulnerability class (XSS, SQLi, SSRF, IDOR, access-control, SSTI…), run in waves, each loading its skill and working its briefing. This is where most tokens go. Each agent must account for every endpoint in its checklist.",
+      io:{In:"briefings + checklist + matrix", Out:"findings/<vuln>.json + filled checklist"},
+      notes:["Highest-value classes first","Works a script-generated coverage checklist — can't shrink scope","Access-control / IDOR agent drives send-as safely","Runs in waves to bound token spend"] },
+    { id:"coverage", name:"coverage gate", kind:"s", script:"checklist-verify.mjs",
+      desc:"Accountability gate. Before the hunt advances, it checks every specialist's checklist: each endpoint must be ticked WITH evidence (status/observation in Result) or explicitly marked blocked. Unticked items — or ticks with a blank Result — are OPEN, and the pipeline will not proceed.",
+      io:{In:"briefings/*.checklist.md", Out:"_coverage.json · pass / re-spawn"},
+      notes:["Catches skipped work AND hallucinated coverage","Blocks the hunt until coverage is complete","Re-spawns only the specialists with open items","Complement to revalidation (which only checks what was reported)"] },
+    { id:"validate", name:"validate", kind:"s", script:"validate-findings.mjs",
+      desc:"Assembles every specialist's findings into one revalidation worklist and briefing for the barrier agent.",
+      io:{In:"all findings", Out:"validation/worklist.json + briefing.md"} , notes:["Stable finding IDs for traceability"] },
+    { id:"revalidate", name:"revalidate", kind:"a", script:"agent · hunt-revalidate skill",
+      desc:"A single independent barrier agent that only runs after every specialist finishes. It re-tests each finding against 7 questions and returns a verdict: confirmed, false-positive, or inconclusive.",
+      io:{In:"worklist", Out:"validation/verdicts.json"},
+      notes:["Independent re-test, not the finder","Gates the report — kills false positives","Can correct severity"] },
+    { id:"merge", name:"merge", kind:"s", script:"merge-findings.mjs",
+      desc:"Builds the verdict-gated report: only confirmed findings are submittable; false-positives are filed under 'ruled out'. Folds in confirmed exploit chains. Drops out-of-scope classes (scope.md exclude).",
+      io:{In:"findings + verdicts + chains", Out:"report.json"} , notes:["Nothing unconfirmed reaches a report","Out-of-scope classes dropped"] },
+    { id:"chain", name:"chain", kind:"a", script:"agent · build-chains.mjs",
+      desc:"Combines CONFIRMED findings + signals (CORS, JWT, secrets, auth flows, cookie flags) into higher-impact exploit chains — open-redirect+OAuth→ATO, SSRF→metadata, XSS+weak-cookie→session theft. Auto-skips when fewer than two chainable ingredients.",
+      io:{In:"confirmed findings + signals", Out:"chains/chains.json → merged as high-impact findings"},
+      notes:["Only chains real, present ingredients — never fabricates","Each link must be demonstrated or it's needs-validation","Runs only when a chain pattern actually applies"] },
+    { id:"write", name:"write + evidence", kind:"s", script:"write-reports.mjs · capture-evidence.mjs",
+      desc:"Scaffolds a write-up per confirmed finding (OWASP/VRT/CWE, affected endpoints) and captures real screenshots to embed in the steps to reproduce.",
+      io:{In:"report.json", Out:"reports/<fid>.md + evidence/<fid>.png"} , notes:["Real screenshots embedded in repro steps"] },
+    { id:"report", name:"report-writer", kind:"a", script:"agent · hunt-report skill",
+      desc:"Finishes each write-up in a professional reporting tone, trained on your reporting template — a submittable report per confirmed finding.",
+      io:{In:"scaffold + evidence", Out:"reports/<fid>.md (final)"} , notes:["Professional tone from your template"] },
+    { id:"done", name:"COMPLETE", kind:"t", script:"report.md · reports/",
+      desc:"Target finished. The queue marks it done and rolls to the next pending target.",
+      io:{Out:"out/<target>/report.md + reports/"} , notes:["Durable — a new session resumes from here"] },
+  ]},
+];
+
+const SPEND = [
+  { label:"Specialists", pct:47, tokens:"≈150k", color:"var(--agent)" },
+  { label:"Revalidate", pct:31, tokens:"≈99k", color:"var(--warn)" },
+  { label:"Report-writer", pct:22, tokens:"≈72k", color:"var(--crit)" },
+];
+
+// render bands
+const bands = document.getElementById('bands');
+const index = {};
+PHASES.forEach((ph, pi) => {
+  const band = document.createElement('section'); band.className='band';
+  const head = document.createElement('div'); head.className='bandhead';
+  head.innerHTML = `<span class="no">${ph.no}</span><h2>${ph.title}</h2><span class="where">${ph.where}</span>`;
+  band.appendChild(head);
+  const flow = document.createElement('div'); flow.className='flow';
+  ph.stages.forEach((st, si) => {
+    index[st.id] = st;
+    const b = document.createElement('button');
+    b.className = 'chip' + (st.kind==='a'?' agent':'') + (st.kind==='t'?' terminal':'');
+    b.setAttribute('data-id', st.id);
+    const tag = st.kind==='a' ? '<span class="tag a">agent</span>' : st.kind==='s' ? '<span class="tag s">script</span>' : '';
+    const icon = st.kind==='a' ? '<span class="bolt">⚡</span>' : st.kind==='t' ? '✓ ' : '';
+    b.innerHTML = `<span class="cn">${icon}${st.name}</span><span class="cs">${st.script}</span>${tag}`;
+    flow.appendChild(b);
+    if (si < ph.stages.length-1){ const a=document.createElement('span'); a.className='arrow'; a.textContent='→'; flow.appendChild(a); }
+  });
+  band.appendChild(flow);
+  if (ph.no==="00"){
+    const rt=document.createElement('div'); rt.className='route';
+    rt.innerHTML =
+      `<div class="routecard rc"><b>▸ wildcard in scope</b><code>*.target.com</code> → <b style="display:inline">Phase 01 · deep recon</b> (enumerate the surface on EC2)</div>` +
+      `<div class="routecard go"><b>▸ no wildcard</b>exact domains → skip recon, jump to <b style="display:inline">Phase 03 · queue</b> and test them directly</div>`;
+    band.appendChild(rt);
+  }
+  if (ph.no==="01"){
+    const ov=document.createElement('div'); ov.className='overlap';
+    ov.innerHTML = `<b>Runs only when scope has a wildcard</b> &nbsp;recon-feed keeps feeding the queue while deep-discovery is still enumerating — you hunt early hosts now, the full set merges in later, and anything already tested is skipped.`;
+    band.appendChild(ov);
+  }
+  bands.appendChild(band);
+  if (pi < PHASES.length-1){ const c=document.createElement('div'); c.className='conn'; c.textContent='↓'; bands.appendChild(c); }
+});
+
+// token bar
+const bar=document.getElementById('spendbar'), leg=document.getElementById('spendleg');
+SPEND.forEach(s=>{
+  const seg=document.createElement('div'); seg.className='seg'; seg.style.flex=s.pct+' 1 0'; seg.style.background=s.color;
+  seg.innerHTML=`<span>${s.pct}%</span>`; bar.appendChild(seg);
+  const l=document.createElement('span'); l.innerHTML=`<span class="d" style="background:${s.color}"></span>${s.label} · ${s.tokens}`; leg.appendChild(l);
+});
+const sc=document.createElement('span'); sc.innerHTML=`<span class="d" style="background:var(--script)"></span>All scripts · 0`; leg.appendChild(sc);
+
+// drawer
+const scrim=document.getElementById('scrim'), drawer=document.getElementById('drawer');
+function openStage(id){
+  const st=index[id]; if(!st) return;
+  const kindTxt = st.kind==='a'?'Agent boundary · spends tokens':st.kind==='t'?'Terminal':'Script · ≈0 tokens';
+  const dk=document.getElementById('dkind'); dk.textContent=kindTxt; dk.className='dkind '+(st.kind==='a'?'a':'s');
+  document.getElementById('dtitle').textContent = (st.kind==='a'?'⚡ ':st.kind==='t'?'✓ ':'')+st.name;
+  document.getElementById('dscript').textContent = st.script;
+  document.getElementById('ddesc').textContent = st.desc;
+  const io=document.getElementById('dio'); io.innerHTML='';
+  Object.entries(st.io||{}).forEach(([k,v])=>{ io.insertAdjacentHTML('beforeend',`<div class="lbl">${k}</div><div class="val">${v}</div>`); });
+  const nn=document.getElementById('dnotes'); nn.innerHTML='';
+  (st.notes||[]).forEach(n=> nn.insertAdjacentHTML('beforeend',`<li>${n}</li>`));
+  scrim.classList.add('on'); drawer.classList.add('on'); drawer.setAttribute('aria-hidden','false');
+}
+function closeStage(){ scrim.classList.remove('on'); drawer.classList.remove('on'); drawer.setAttribute('aria-hidden','true'); }
+document.addEventListener('click', e=>{ const c=e.target.closest('.chip'); if(c) openStage(c.getAttribute('data-id')); });
+document.getElementById('dclose').addEventListener('click', closeStage);
+scrim.addEventListener('click', closeStage);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeStage(); });
+
+// theme toggle
+const root=document.documentElement, tbtn=document.getElementById('themebtn');
+function cur(){ try{return localStorage.getItem('hp-theme')}catch{return null} }
+if(cur()) root.setAttribute('data-theme',cur());
+tbtn.addEventListener('click',()=>{
+  const dark = root.getAttribute('data-theme')==='dark' || (!root.getAttribute('data-theme') && matchMedia('(prefers-color-scheme:dark)').matches);
+  const nx = dark?'light':'dark'; root.setAttribute('data-theme',nx);
+  try{localStorage.setItem('hp-theme',nx)}catch{}
+});
+</script>

@@ -1,0 +1,4 @@
+# Git hooks are shell scripts executed by sh. CRLF line endings break the shebang
+# ("bad interpreter: no such file or directory"), so keep them LF on every platform.
+hooks/* text eol=lf
+*.sh text eol=lf

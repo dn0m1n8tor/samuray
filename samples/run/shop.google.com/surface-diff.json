@@ -1,0 +1,10 @@
+{ "_sample":true, "target":"shop.google.com",
+  "classes":{
+    "public":    [{"method":"GET","path":"/search?q="},{"method":"GET","path":"/products?category="}],
+    "authed":    [{"method":"GET","path":"/api/orders?id="},{"method":"POST","path":"/account/update"}],
+    "role-gated":[{"method":"GET","path":"/admin/users"},{"method":"POST","path":"/admin/users"},{"method":"GET","path":"/admin/settings"}]
+  },
+  "accessControlCandidates":[
+    {"type":"vertical","endpoint":"GET /admin/users","gatedTo":"admin","test":"user+anon must be denied"},
+    {"type":"horizontal","endpoint":"GET /api/orders?id=","test":"enumerate neighbour ids as user"}
+  ]}

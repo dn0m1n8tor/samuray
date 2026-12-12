@@ -1,0 +1,11 @@
+[
+  {"host":"www.google.com",        "url":"https://www.google.com/",        "scheme":"https","status":200,"server":"gws"},
+  {"host":"shop.google.com",       "url":"https://shop.google.com/",       "scheme":"https","status":200,"server":"nginx"},
+  {"host":"admin.google.com",      "url":"https://admin.google.com/",      "scheme":"https","status":403,"server":"nginx"},
+  {"host":"console.google.com",    "url":"https://console.google.com/",    "scheme":"https","status":403,"server":"nginx"},
+  {"host":"api.google.com",        "url":"https://api.google.com/",        "scheme":"https","status":200,"server":"envoy"},
+  {"host":"graphql.google.com",    "url":"https://graphql.google.com/",    "scheme":"https","status":200,"server":"envoy"},
+  {"host":"dev-staging.google.com","url":"https://dev-staging.google.com/","scheme":"https","status":401,"server":"nginx"},
+  {"host":"vpn.google.com",        "url":"https://vpn.google.com:8443/",   "scheme":"https","status":200,"server":"BigIP"},
+  {"host":"accounts.google.com",   "url":"https://accounts.google.com/",   "scheme":"https","status":200,"server":"gws"}
+]

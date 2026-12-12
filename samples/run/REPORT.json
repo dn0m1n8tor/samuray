@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-10-08T07:16:51.805Z",
+  "targetsScanned": 1,
+  "targetsWithFindings": 1,
+  "uniqueFindings": 1,
+  "rawConfirmed": 1,
+  "findings": [
+    {
+      "class": "idor",
+      "method": "GET",
+      "path": "/api/orders",
+      "param": "id",
+      "title": "IDOR: any shopper can read any order",
+      "severity": "high",
+      "confidence": "confirmed",
+      "oracle": "changing id to a neighbour returns another user's order (200 + different name/address)",
+      "reproduction": "Login as shopper01 (own order id 10024). GET /api/orders?id=10023 -> 200 with another customer's order, shipping address and email.",
+      "impact": "Full horizontal access to every customer's orders and PII.",
+      "jobRef": "idor-01",
+      "specialist": "hunt-idor",
+      "verdict": "confirmed",
+      "verdictReason": "Reproduced as shopper01 against order ids 10022, 10023, 10025 — each returned a different customer's order, shipping address and email. No authorization check on the owner of the order.",
+      "retest": "GET /api/orders?id=<neighbour> with shopper01 session cookie",
+      "hosts": [
+        "shop.google.com"
+      ],
+      "instances": [
+        {
+          "host": "shop.google.com",
+          "severity": "high"
+        }
+      ],
+      "fid": "0060aa00fe"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+*.google.com
+!accounts.google.com
+!pay.google.com

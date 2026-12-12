@@ -1,0 +1,9 @@
+{ "_sample":true, "role":"user", "seed":"https://shop.google.com/",
+  "stats":{"pagesCrawled":28,"pagesFailed":0,"surfaces":5},
+  "surfaces":[
+    {"method":"GET","path":"/search","param":"q"},
+    {"method":"GET","path":"/api/orders","param":"id"},
+    {"method":"POST","path":"/account/update","param":null},
+    {"method":"GET","path":"/account","param":null},
+    {"method":"GET","path":"/products","param":"category"}
+  ]}

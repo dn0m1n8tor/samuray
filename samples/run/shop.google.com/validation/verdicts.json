@@ -1,0 +1,8 @@
+[
+  { "fid":"b563a8d12c", "verdict":"confirmed", "severity":"high",
+    "reason":"Reproduced as shopper01 against order ids 10022, 10023, 10025 — each returned a different customer's order, shipping address and email. No authorization check on the owner of the order.",
+    "retest":"GET /api/orders?id=<neighbour> with shopper01 session cookie" },
+  { "fid":"888ff70a6c", "verdict":"false-positive", "severity":"medium",
+    "reason":"Payload is reflected but a strict Content-Security-Policy (script-src 'self') blocks inline/injected script execution; no working PoC achieved.",
+    "retest":"GET /search?q=<svg/onload=alert(1)> — reflected, but CSP prevents execution" }
+]

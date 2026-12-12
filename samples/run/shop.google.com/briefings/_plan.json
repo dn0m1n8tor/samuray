@@ -1,0 +1,61 @@
+{
+  "target": "shop.google.com",
+  "authorized": false,
+  "generatedAt": "2026-10-08T06:01:10.105Z",
+  "waveSize": 4,
+  "done": [],
+  "waves": [
+    [
+      {
+        "specialist": "hunt-access-control",
+        "jobs": 1,
+        "deep": 0,
+        "value": 3
+      },
+      {
+        "specialist": "hunt-idor",
+        "jobs": 1,
+        "deep": 0,
+        "value": 3
+      },
+      {
+        "specialist": "hunt-xss",
+        "jobs": 1,
+        "deep": 0,
+        "value": 2
+      }
+    ]
+  ],
+  "specialists": [
+    {
+      "specialist": "hunt-access-control",
+      "jobs": 1,
+      "deep": 0,
+      "probeOnly": 1,
+      "value": 3,
+      "done": false,
+      "checklistItems": 1,
+      "briefing": "briefings/hunt-access-control.md"
+    },
+    {
+      "specialist": "hunt-idor",
+      "jobs": 1,
+      "deep": 0,
+      "probeOnly": 1,
+      "value": 3,
+      "done": false,
+      "checklistItems": 1,
+      "briefing": "briefings/hunt-idor.md"
+    },
+    {
+      "specialist": "hunt-xss",
+      "jobs": 1,
+      "deep": 0,
+      "probeOnly": 1,
+      "value": 2,
+      "done": false,
+      "checklistItems": 1,
+      "briefing": "briefings/hunt-xss.md"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+# Credentials — never commit. creds.env.example is the tracked template.
+creds.env
+**/creds.env
+*.pem
+*.key
+
+# Per-engagement output: findings, sessions, crawl artefacts, cookie jars.
+_out/
+**/_out/
+out/
+_scratch/
+_queue/
+_creds/
+_auto/
+
+# Dependencies and local noise
+node_modules/
+*.log
+*.bak
+*.bak-*
+.DS_Store
+Thumbs.db
+
+# Large wordlist corpora kept outside the repo
+SecLists/
+
+# Active-engagement scope pointer, written by pipeline.mjs for net/scope-guard.mjs.
+# Machine- and engagement-specific: never shared.
+.scope-lock
+
+# ── public-repo additions ───────────────────────────────────────────────────────
+# Vendored skill dependencies (reinstall with npm install inside the skill's scripts/ dir).
+skills/**/node_modules/
+# Claude Code's machine-local skill sync cache.
+skills/synced/
+# Personal target watchlist — generate your own with recon/generate-watchlist.mjs.
+programs.json
+# Technique proposals reference the targets they were learned on.
+skill-proposals/
+
+# Pasted design mockups / recon screenshots — unverifiable content, not needed to run anything.
+extra/

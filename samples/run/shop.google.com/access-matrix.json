@@ -1,0 +1,6 @@
+{ "_sample":true, "target":"shop.google.com",
+  "jobs":[
+    {"kind":"vertical","asRole":"user","method":"GET","url":"https://shop.google.com/admin/users","expect":"401/403"},
+    {"kind":"vertical","asRole":"anon","method":"GET","url":"https://shop.google.com/admin/users","expect":"401/403"},
+    {"kind":"idor","asRole":"user","method":"GET","url":"https://shop.google.com/api/orders?id=10024","neighbours":[10022,10023,10025,10026]}
+  ]}

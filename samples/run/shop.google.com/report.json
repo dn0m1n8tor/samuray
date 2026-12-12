@@ -1,0 +1,59 @@
+{
+  "target": "shop.google.com",
+  "generatedAt": "2026-10-08T04:54:51.686Z",
+  "revalidated": true,
+  "confirmed": [
+    {
+      "class": "idor",
+      "method": "GET",
+      "path": "/api/orders",
+      "param": "id",
+      "title": "IDOR: any shopper can read any order",
+      "severity": "high",
+      "confidence": "confirmed",
+      "oracle": "changing id to a neighbour returns another user's order (200 + different name/address)",
+      "reproduction": "Login as shopper01 (own order id 10024). GET /api/orders?id=10023 -> 200 with another customer's order, shipping address and email.",
+      "impact": "Full horizontal access to every customer's orders and PII.",
+      "jobRef": "idor-01",
+      "specialist": "hunt-idor",
+      "verdict": "confirmed",
+      "verdictReason": "Reproduced as shopper01 against order ids 10022, 10023, 10025 — each returned a different customer's order, shipping address and email. No authorization check on the owner of the order.",
+      "retest": "GET /api/orders?id=<neighbour> with shopper01 session cookie"
+    }
+  ],
+  "pending": [],
+  "falsePositives": [
+    {
+      "class": "xss",
+      "method": "GET",
+      "path": "/search",
+      "param": "q",
+      "title": "Reflected XSS in product search",
+      "severity": "medium",
+      "confidence": "probable",
+      "oracle": "payload reflected unescaped in the HTML response body",
+      "reproduction": "GET /search?q=<svg/onload=alert(1)> -> payload reflected without encoding in the results heading.",
+      "impact": "Reflected XSS, session-dependent.",
+      "jobRef": "xss-01",
+      "specialist": "hunt-xss",
+      "verdict": "false-positive",
+      "verdictReason": "Payload is reflected but a strict Content-Security-Policy (script-src 'self') blocks inline/injected script execution; no working PoC achieved.",
+      "retest": "GET /search?q=<svg/onload=alert(1)> — reflected, but CSP prevents execution",
+      "falsePositive": true
+    }
+  ],
+  "coverage": [
+    {
+      "specialist": "hunt-idor",
+      "findings": 1
+    },
+    {
+      "specialist": "hunt-xss",
+      "findings": 1
+    },
+    {
+      "specialist": "hunt-access-control",
+      "findings": 0
+    }
+  ]
+}

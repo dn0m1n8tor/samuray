@@ -1,0 +1,9 @@
+https://www.google.com/
+https://shop.google.com/
+https://admin.google.com/
+https://console.google.com/
+https://api.google.com/
+https://graphql.google.com/
+https://dev-staging.google.com/
+https://vpn.google.com:8443/
+https://accounts.google.com/

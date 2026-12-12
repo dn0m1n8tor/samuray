@@ -1,0 +1,8 @@
+{
+  "name": "ios-frida-control-agents",
+  "private": true,
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": { "frida-compile": "*", "frida-objc-bridge": "*", "@types/frida-gum": "*" }
+}
